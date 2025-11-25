@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>PlayReport – Mega Prediction Engine V3</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+    body { background:#f4f4f4; margin:0; font-family:Arial,sans-serif; }
+    .container { max-width:700px; margin:20px auto; background:white; padding:25px; border-radius:15px; box-shadow:0 6px 25px rgba(0,0,0,0.1);}
+    h2 { text-align:center; margin-bottom:20px; color:#222; }
+    label { font-weight:bold; margin-top:12px; display:block; }
+    input { width:100%; padding:9px; margin-top:4px; border:1px solid #ccc; border-radius:8px; font-size:15px; }
+    button { width:100%; background:#007bff; color:white; padding:15px; border:none; border-radius:10px; font-size:17px; margin-top:20px; cursor:pointer;}
+    button:hover { background:#0056b3; }
+    .results { display:none; margin-top:25px; padding:20px; border-radius:15px; background:#e8f4ff; }
+    .tip-box { background:#fff8e1; padding:15px; margin-top:15px; border-radius:12px; border-left:6px solid orange; }
+    .rating-box { background:#f8fff0; padding:15px; margin-top:15px; border-radius:12px; border-left:6px solid #7ed957; }
+</style>
+</head>
+<body>
+
+<div class="container">
+<h2>PlayReport – Mega Prediction Engine V3</h2>
+
+<label>Team A Name</label>
+<input id="Aname" type="text" placeholder="Home Team">
+
+<label>Team B Name</label>
+<input id="Bname" type="text" placeholder="Away Team">
+
+<hr>
+
+<label>Team A PPG (Home)</label>
+<input id="A_ppg_home" type="number" step="0.01">
+
+<label>Team B PPG (Away)</label>
+<input id="B_ppg_away" type="number" step="0.01">
+
+<label>Team A Goals Scored / Match</label>
+<input id="A_gf" type="number" step="0.01">
+
+<label>Team A Goals Conceded / Match</label>
+<input id="A_ga" type="number" step="0.01">
+
+<label>Team B Goals Scored / Match</label>
+<input id="B_gf" type="number" step="0.01">
+
+<label>Team B Goals Conceded / Match</label>
+<input id="B_ga" type="number" step="0.01">
+
+<hr>
+
+<label>Team A xG</label>
+<input id="A_xg" type="number" step="0.01">
+
+<label>Team A xGA</label>
+<input id="A_xga" type="number" step="0.01">
+
+<label>Team B xG</label>
+<input id="B_xg" type="number" step="0.01">
+
+<label>Team B xGA</label>
+<input id="B_xga" type="number" step="0.01">
+
+<label>Team A Shots on Target</label>
+<input id="A_shots" type="number">
+
+<label>Team B Shots on Target</label>
+<input id="B_shots" type="number">
+
+<label>Team A Big Chances</label>
+<input id="A_bc" type="number">
+
+<label>Team B Big Chances</label>
+<input id="B_bc" type="number">
+
+<label>Team A Possession (%)</label>
+<input id="A_poss" type="number">
+
+<label>Team B Possession (%)</label>
+<input id="B_poss" type="number">
+
+<label>Team A Corners</label>
+<input id="A_corner" type="number">
+
+<label>Team B Corners</label>
+<input id="B_corner" type="number">
+
+<hr>
+
+<label>Home Advantage % (Recommended: 10)</label>
+<input id="home_adv" type="number" value="10">
+
+<label>League Strength (0.5 weak → 1.0 strong)</label>
+<input id="league" type="number" step="0.01" value="0.75">
+
+<label>Momentum Score (last 5 matches)</label>
+<input id="momentum" type="number" step="0.01" value="0">
+
+<button onclick="predict()">Generate Prediction</button>
+
+<div class="results" id="results">
+    <h3>Match Probabilities</h3>
+    <p id="hw"></p>
+    <p id="dr"></p>
+    <p id="aw"></p>
+    <p id="btts"></p>
+    <p id="over"></p>
+
+    <div class="rating-box">
+        <h3>Team Ratings</h3>
+        <p id="attack"></p>
+        <p id="defence"></p>
+        <p id="power"></p>
+    </div>
+
+    <div class="tip-box">
+        <h3>Betting Tips</h3>
+        <p id="safe"></p>
+        <p id="medium"></p>
+        <p id="risky"></p>
+    </div>
+</div>
+
+</div>
+
+<script>
+function predict(){
+
+    let Aname = document.getElementById("Aname").value;
+    let Bname = document.getElementById("Bname").value;
+
+    let Ahome = parseFloat(A_ppg_home.value);
+    let Baway = parseFloat(B_ppg_away.value);
+
+    let A_gf_val = parseFloat(A_gf.value);
+    let A_ga_val = parseFloat(A_ga.value);
+    let B_gf_val = parseFloat(B_gf.value);
+    let B_ga_val = parseFloat(B_ga.value);
+
+    let A_xg_val = parseFloat(A_xg.value);
+    let A_xga_val = parseFloat(A_xga.value);
+    let B_xg_val = parseFloat(B_xg.value);
+    let B_xga_val = parseFloat(B_xga.value);
+
+    let A_sh = parseFloat(A_shots.value);
+    let B_sh = parseFloat(B_shots.value);
+    let A_bc_val = parseFloat(A_bc.value);
+    let B_bc_val = parseFloat(B_bc.value);
+    let A_pos = parseFloat(A_poss.value);
+    let B_pos = parseFloat(B_poss.value);
+    let A_cor = parseFloat(A_corner.value);
+    let B_cor = parseFloat(B_corner.value);
+
+    let homeAdv = parseFloat(home_adv.value);
+    let league = parseFloat(league.value);
+    let moment = parseFloat(momentum.value);
+
+    let A_attack = (A_xg_val*0.4 + A_sh*0.1 + A_bc_val*0.2 + A_gf_val*0.3);
+    let B_attack = (B_xg_val*0.4 + B_sh*0.1 + B_bc_val*0.2 + B_gf_val*0.3);
+
+    let A_def = 100 - (A_xga_val*0.4 + A_ga_val*0.3 + (100-A_pos)*0.2 + (10-A_cor)*0.1);
+    let B_def = 100 - (B_xga_val*0.4 + B_ga_val*0.3 + (100-B_pos)*0.2 + (10-B_cor)*0.1);
+
+    let A_power = (A_attack*0.55 + A_def*0.45) * league + moment + homeAdv/5;
+    let B_power = (B_attack*0.55 + B_def*0.45) * league;
+
+    let total = A_power + B_power + 20; 
+    let homeWin = (A_power / total) * 100;
+    let awayWin = (B_power / total) * 100;
+    let draw = 100 - (homeWin + awayWin);
+
+    let btts_val = (A_attack + B_attack) / 2;
+    let over25 = ((A_xg_val + B_xg_val) * 25) + (A_gf_val + B_gf_val)*10;
+
+    homeWin = homeWin.toFixed(1);
+    awayWin = awayWin.toFixed(1);
+    draw = draw.toFixed(1);
+    btts_val = Math.min(90, Math.max(10, btts_val.toFixed(1)));
+    over25 = Math.min(95, Math.max(5, over25.toFixed(1)));
+
+    let safeTip = homeWin > 55 ? `${Aname} Double Chance` : "Over 1.5 Goals";
+    let mediumTip = btts_val > 55 ? "BTTS" : "Over 2.5 Goals";
+    let riskyTip = homeWin > 65 ? `${Aname} -1 Handicap` : "Correct Score 2-1";
+
+    hw.innerHTML = `${Aname} Win: ${homeWin}%`;
+    dr.innerHTML = `Draw: ${draw}%`;
+    aw.innerHTML = `${Bname} Win: ${awayWin}%`;
+
+    btts.innerHTML = `BTTS Probability: ${btts_val}%`;
+    over.innerHTML = `Over 2.5 Probability: ${over25}%`;
+
+    attack.innerHTML = `Attack Rating: ${(A_attack).toFixed(1)} vs ${(B_attack).toFixed(1)}`;
+    defence.innerHTML = `Defence Rating: ${(A_def).toFixed(1)} vs ${(B_def).toFixed(1)}`;
+    power.innerHTML = `Power Rating: ${A_power.toFixed(1)} vs ${B_power.toFixed(1)}`;
+
+    safe.innerHTML = `Safe Tip: ${safeTip}`;
+    medium.innerHTML = `Medium Tip: ${mediumTip}`;
+    risky.innerHTML = `Risky Tip: ${riskyTip}`;
+
+    results.style.display = "block";
+}
+</script>
+
+</body>
+</html>
